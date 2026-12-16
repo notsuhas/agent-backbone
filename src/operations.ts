@@ -1,4 +1,4 @@
-import { prepareEngine, engineSelection, engineToggle } from './engine.js';
+import { activeSkillTargets, prepareEngine, engineSelection, engineToggle } from './engine.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { z } from 'zod';
@@ -100,7 +100,7 @@ export async function configure(options: IConfigure) {
     const originals = { ...previous?.agents };
     for (const agent of agents) {
       if (originals[agent]) continue;
-      const found = which(agent);
+      const found = agent === 'antigravity' ? which('agy') : which(agent);
       if (found) originals[agent] = found;
     }
     const current = configSchema.parse({ repo, agents: originals, targets: agents, engine, command: commandPath(), managed_links: managed, disabled_skills: disabled, backup });
@@ -174,6 +174,7 @@ export function skills() {
 export async function status() {
   const current = config(), health = healthSchema.parse(readJSON(path.join(paths().state, 'status.json')));
   process.stdout.write('Agent Backbone ' + VERSION + '\nSource: ' + current.repo + '\nSync: ' + (health.status || 'unknown') + ' | revision ' + (health.revision || 'unknown').slice(0, 12) + '\nLocal edits: ' + (await run(['git', 'status', '--porcelain'], current.repo) ? 'pending' : 'none') + '\nTargets: ' + current.targets.join(', ') + '\nDisabled skills: ' + (current.disabled_skills.join(', ') || 'none') + '\n');
+  process.stdout.write('Skill targets: ' + (activeSkillTargets().join(', ') || 'none') + '\n');
   const tracked = new Set(manifest(current.repo).packages.flatMap(pkg => pkg.upstream ? [pkg.name] : []));
   for (const [name, info] of Object.entries(checksSchema.parse(readJSON(path.join(paths().state, 'upstreams.json')))).filter(([name]) => tracked.has(name))) process.stdout.write('Upstream ' + name + ': ' + (info.status || 'unknown') + '\n');
 }

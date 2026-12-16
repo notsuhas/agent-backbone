@@ -89,3 +89,14 @@ export function engineTarget(document: Record<string, unknown>, agent: string) {
   const targetPath = z.string().optional().parse(settings.path);
   return { target, settings, enabled: settings.enabled !== false, path: targetPath ? expandNativePath(targetPath) : undefined };
 }
+
+export function activeSkillTargets() {
+  const document = nativeDocument(deliveryPath());
+  const targets = nativeSchema.parse(document.targets || {});
+
+  return Object.keys(targets).filter(name => {
+    const target = engineTarget(document, name);
+
+    return target.enabled && target.path;
+  });
+}

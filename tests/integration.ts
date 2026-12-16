@@ -787,6 +787,57 @@ test('default targets include OpenCode skills and preserve its local instruction
   assert.equal(read(local).match(/Shared instruction v1/g)?.length, 1);
 });
 
+test('Grok Build, Cursor and Antigravity receive the same filtered library across syncs', t => {
+  const f = fixture(); t.after(f.cleanup);
+  const roots = ['.claude/skills', '.agents/skills', '.config/opencode/skills', '.grok/skills', '.cursor/skills', '.gemini/config/skills'];
+  const agy = path.join(f.home, '.local/bin/agy');
+  write(agy, '#!/bin/sh\nprintf "agy %s\\n" "$*"\n');
+  fs.chmodSync(agy, 0o755);
+  skill(path.join(f.home, '.grok/skills/personal'), 'personal');
+  f.configure();
+  f.cli('configure', f.repo, '--agents', 'claude,codex,opencode,grok,cursor,antigravity');
+  assert.match(f.cli('status').stdout, /Skill targets: claude, codex, opencode, grok, cursor, antigravity/);
+  assert.equal(f.cli('launch', 'antigravity', '--', 'hello').stdout, 'agy hello\n');
+  assert.ok(!fs.existsSync(path.join(f.home, '.gemini/skills/example')));
+
+  for (const root of roots) assert.equal(read(path.join(f.home, root, 'example/support.txt')), 'full skill asset\n');
+
+  f.cli('disable', 'example');
+  f.cli('sync');
+  for (const root of roots) assert.ok(!fs.existsSync(path.join(f.home, root, 'example')), root);
+
+  f.cli('enable', 'example');
+  const writer = f.writer();
+  skill(path.join(writer, 'skills/example'), 'example', 'Changed remotely');
+  f.push(writer);
+  f.cli('sync');
+  for (const root of roots) assert.match(read(path.join(f.home, root, 'example/SKILL.md')), /Changed remotely/);
+
+  assert.ok(fs.existsSync(path.join(f.home, '.grok/skills/personal/SKILL.md')));
+  const control = z.object({ mcp: z.object({ targets: z.array(z.string()) }) }).parse(parseYAML(read(path.join(f.home, '.config/agent-backbone/skillshare-control.yaml'))));
+  assert.deepEqual(control.mcp.targets, ['claude', 'codex', 'opencode']);
+});
+
+test('native skill-only targets are reported separately and honor per-agent exclusions', t => {
+  const f = fixture(); t.after(f.cleanup);
+  const control = path.join(f.home, '.config/agent-backbone/skillshare-control.yaml');
+  const targets = {
+    grok: { skills: { path: path.join(f.home, '.grok/skills'), exclude: ['example'] } },
+    cursor: { skills: { path: path.join(f.home, '.cursor/skills'), enabled: false } },
+    antigravity: { skills: { path: path.join(f.home, '.gemini/config/skills') } },
+  };
+
+  write(control, JSON.stringify({ targets }));
+  f.configure();
+  const status = f.cli('status').stdout;
+
+  assert.match(status, /Targets: claude, codex, opencode\n/);
+  assert.match(status, /Skill targets: grok, antigravity, claude, codex, opencode/);
+  assert.ok(!fs.existsSync(path.join(targets.grok.skills.path, 'example')));
+  assert.ok(!fs.existsSync(path.join(targets.cursor.skills.path, 'example')));
+  assert.ok(fs.existsSync(path.join(targets.antigravity.skills.path, 'example/SKILL.md')));
+});
+
 test('one global instruction source links all agents without append blocks', t => {
   const f = fixture(); t.after(f.cleanup);
   const file = path.join(f.repo, 'instructions/AGENTS.md'); write(file, 'One shared preference.\n');

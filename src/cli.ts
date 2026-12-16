@@ -9,7 +9,7 @@ import { locked } from './files.js';
 import { runtimeStatus, pinArgent, syncRuntimes } from './runtimes.js';
 
 const cli = new Command().enablePositionalOptions().name('agent-backbone').description('Keep coding agents\' skills, MCP servers, hooks, instructions and settings in sync from one Git repository.').version('agent-backbone ' + VERSION);
-cli.command('configure <repository>').description('Clone or link a content repository and install it for your agents.').option('--destination <path>', 'where to clone a remote repository').option('--agents <agents>', 'agent targets', defaultTargets.join(',')).action(async (repository: string, options: { destination?: string; agents: string }) => {
+cli.command('configure <repository>').description('Clone or link a content repository and install it for your agents.').option('--destination <path>', 'where to clone a remote repository').option('--agents <agents>', 'comma-separated targets (' + agentSchema.options.join(', ') + ')', defaultTargets.join(',')).action(async (repository: string, options: { destination?: string; agents: string }) => {
   await configure({ repository, ...options });
 });
 cli.command('sync').description('Pull the content repository and apply it.').option('--startup', 'legacy: ignored; automatic refresh was removed').action(async (options: { startup?: boolean }) => { if (!options.startup) await sync(); });

@@ -1,11 +1,23 @@
 import { z } from 'zod';
 
 export const VERSION = '0.13.1';
-export const roots = { claude: '.claude/skills', codex: '.agents/skills', cursor: '.cursor/skills', gemini: '.gemini/skills', opencode: '.config/opencode/skills' };
-export const instructionFiles: Partial<Record<Agent, string>> = { claude: '.claude/CLAUDE.md', codex: '.codex/AGENTS.md', opencode: '.config/opencode/AGENTS.md' };
-export const agentSchema = z.enum(['claude', 'codex', 'cursor', 'gemini', 'opencode']);
+
+export const agentSchema = z.enum(['claude', 'codex', 'cursor', 'gemini', 'opencode', 'grok', 'antigravity']);
 export type Agent = z.infer<typeof agentSchema>;
+
+export const roots: Record<Agent, string> = {
+  claude: '.claude/skills',
+  codex: '.agents/skills',
+  cursor: '.cursor/skills',
+  gemini: '.gemini/skills',
+  opencode: '.config/opencode/skills',
+  grok: '.grok/skills',
+  antigravity: '.gemini/config/skills',
+};
+
+export const instructionFiles: Partial<Record<Agent, string>> = { claude: '.claude/CLAUDE.md', codex: '.codex/AGENTS.md', opencode: '.config/opencode/AGENTS.md' };
 export const defaultTargets: Agent[] = ['claude', 'codex', 'opencode'];
+
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
 const skillID = z.string().refine(value => !value.includes('\\') && !value.includes('\0') && value.split('/').every(part => !!part && part !== '.' && part !== '..'));
 const upstreamSchema = z.object({ repository: z.string(), path: z.string().default('.'), ref: z.string().default('main'), approved_tree: z.string().optional(), approved_commit: z.string().optional() });

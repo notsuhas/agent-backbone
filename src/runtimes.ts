@@ -1,14 +1,22 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { z } from 'zod';
-import { type Agent, type Config } from './model.js';
+import { roots, type Agent, type Config } from './model.js';
 import { contained, digest, exists, paths, readJSON, run, saveJSON } from './files.js';
 
 const versionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
 const policySchema = z.object({ argent: z.object({ version: versionSchema }).optional() }).strict();
 const installedSchema = z.object({ version: versionSchema });
 // Agent IDs used by the skills installer; without a match it picks detected agents.
-const skillsAgents: Partial<Record<Agent, string>> = { claude: 'claude-code', codex: 'codex', opencode: 'opencode' };
+const skillsAgents: Record<Agent, string> = {
+  claude: 'claude-code',
+  codex: 'codex',
+  opencode: 'opencode',
+  cursor: 'cursor',
+  grok: 'grok',
+  antigravity: 'antigravity',
+  gemini: 'gemini-cli',
+};
 
 function policy(repo: string) {
   return policySchema.parse(readJSON(contained(repo, 'runtimes.json', false)));
@@ -25,8 +33,10 @@ async function argentSkillsMatch(targets: Config['targets']) {
   const bundled = path.join(root, '@swmansion/argent/skills');
   if (!exists(bundled)) return false;
   const names = fs.readdirSync(bundled).filter(name => exists(path.join(bundled, name, 'SKILL.md')));
+  // The installer links these clients separately from the shared .agents root.
+  const directories = [roots.codex, ...targets.filter(agent => ['claude', 'antigravity', 'grok'].includes(agent)).map(agent => roots[agent])];
+
   return names.length > 0 && names.every(name => {
-    const directories = ['.agents/skills', ...(targets.includes('claude') ? ['.claude/skills'] : [])];
     return directories.every(directory => {
       const actual = path.join(paths().home, directory, name, 'SKILL.md');
       return exists(actual) && digest(path.dirname(actual)) === digest(path.join(bundled, name));
@@ -74,8 +84,8 @@ export async function syncRuntimes(current: Config) {
   const cwd = path.join(paths().state, 'runtime-workspace');
   fs.mkdirSync(cwd, { recursive: true });
   await run(['npx', '--yes', '@swmansion/argent@' + desired.version, 'update', '--global', '--version', desired.version, '--yes', '--no-telemetry'], cwd, 240000, env);
-  const agents = current.targets.flatMap(agent => skillsAgents[agent] ?? []);
-  await run(['npx', '--yes', 'skills', 'add', 'software-mansion/argent/packages/skills/skills#v' + desired.version, '--skill', '*', ...(agents.length ? ['--agent', ...agents] : []), '--global', '--yes'], cwd, 120000, env);
+  const agents = current.targets.map(agent => skillsAgents[agent]);
+  await run(['npx', '--yes', 'skills', 'add', 'software-mansion/argent/packages/skills/skills#v' + desired.version, '--skill', '*', '--agent', ...agents, '--global', '--yes'], cwd, 120000, env);
   if (await installedArgent() !== desired.version) throw new Error('Argent installer did not apply the approved version.');
   await disableArgentAllowlist();
   if (!await argentSkillsMatch(current.targets)) throw new Error('Argent skills did not match the installed CLI.');

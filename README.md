@@ -1,6 +1,6 @@
 # Agent Backbone
 
-Agent Backbone keeps the skills, MCP servers, hooks, global instructions and settings of several coding agents (Claude Code, Codex, OpenCode, Cursor and others) in sync with one Git content repository. Run `agent-backbone sync` when you want to pull and apply the latest approved setup. Agent sessions never refresh automatically. It wraps [Skillshare](https://github.com/runkids/skillshare), which stays the management interface; Backbone adds the Git refresh, complete plugin packages, shared settings and upstream tracking.
+Agent Backbone syncs skills for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Gemini CLI from one Git repository. It also manages MCP servers, hooks, global instructions and settings for supported agents. Run `agent-backbone sync` to pull and apply the latest approved setup. Agent sessions never refresh automatically. [Skillshare](https://github.com/runkids/skillshare) provides the management interface. Backbone adds Git refresh, complete plugin packages, shared settings and upstream tracking.
 
 ```sh
 brew install notsuhas/tap/agent-backbone
@@ -29,15 +29,27 @@ Native Skillshare plugin selection is per target and does not apply individual s
 
 ## Agent targets
 
-New configurations target Claude, Codex and OpenCode. Choose others with `--agents`, for example `--agents claude,codex,cursor,gemini`.
+The default configuration targets Claude Code, Codex and OpenCode. To add Grok Build, Cursor and Antigravity, pass the full list when configuring your library.
+
+```sh
+agent-backbone configure OWNER/REPOSITORY --agents claude,codex,opencode,grok,cursor,antigravity
+agent-backbone status
+skillshare target list --global
+```
+
+`Skill targets` includes enabled destinations added directly in Skillshare. `Targets` lists the agents configured through Backbone. On a fresh installation, `--agents` also sets the default MCP destinations. Reconfiguring an existing installation preserves its MCP selections. Start a new session after syncing.
 
 | Target | Skills | Global instructions |
 |---|---|---|
 | `claude` | `~/.claude/skills` | `~/.claude/CLAUDE.md` |
 | `codex` | `~/.agents/skills` | `~/.codex/AGENTS.md` |
 | `opencode` | `~/.config/opencode/skills` | `~/.config/opencode/AGENTS.md` |
+| `grok` (Grok Build CLI) | `~/.grok/skills` | none |
 | `cursor` | `~/.cursor/skills` | none |
+| `antigravity` (app and `agy`) | `~/.gemini/config/skills` | none |
 | `gemini` | `~/.gemini/skills` | none |
+
+The [Grok Build agents window](https://docs.grok.com/build/agents-window/skills) also reads Cursor's user directory. The [Antigravity app and CLI](https://antigravity.google/docs/skills/) share a global directory separate from Gemini CLI.
 
 Configure leaves agent CLI executables and symlinks unchanged. The optional `agent-backbone launch` command runs a registered executable without syncing. Configure and manual sync remove Backbone's legacy startup hooks, OpenCode refresh plugin, refresh helper and timer. Other hooks remain intact. `agent-backbone cleanup-startup` performs that cleanup without pulling content.
 
