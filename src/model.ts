@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const VERSION = '0.13.1';
+export const VERSION = '0.14.0';
 
 export const agentSchema = z.enum(['claude', 'codex', 'cursor', 'gemini', 'opencode', 'grok', 'antigravity']);
 export type Agent = z.infer<typeof agentSchema>;
