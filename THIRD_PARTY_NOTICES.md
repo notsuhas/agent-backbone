@@ -123,7 +123,7 @@ SOFTWARE.
 
 The Homebrew formula and `scripts/download-engine.sh` install the Skillshare binary alongside Agent Backbone.
 
-## skillshare 0.30.8
+## skillshare 0.38.6
 
 MIT License
 

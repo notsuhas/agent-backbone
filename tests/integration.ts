@@ -359,7 +359,7 @@ test('native copy mode persists, detects local edits and removes disabled copies
 test('native ignore overrides do not let the adapter falsely claim a toggle', t => {
   const f = fixture(); t.after(f.cleanup); f.configure();
   write(path.join(f.repo, 'skills/.skillignore.local'), '!example\n');
-  assert.match(f.cliFail('disable', 'example').stderr, /ignore rule overrides/);
+  assert.match(f.cliFail('disable', 'example').stderr, /ignore rule overrides|re-includes it/);
   assert.ok(fs.existsSync(path.join(f.home, '.agents/skills/example/SKILL.md')));
   assert.equal(read(path.join(f.repo, 'skills/.skillignore')), '');
   assert.equal(f.git(f.repo, 'status', '--porcelain'), '');

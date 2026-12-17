@@ -224,7 +224,8 @@ export async function apply(options: { repo: string; data: Manifest; agents: Age
     deliveries.set(agent, projection(repo, data, omitted));
   }
   const desired: Record<string, string> = {};
-  for (const agent of activeAgents) for (const [name, source] of deliveries.get(agent)?.skills || []) if (agent !== 'claude' || !pluginSkills.has(name)) desired[path.join(rootFor(agent), selections.get(agent)?.get(name) || name)] = source;
+  // Point skill links at the engine's source view, as Skillshare does, so it adopts them instead of keeping them as local overrides.
+  for (const agent of activeAgents) for (const name of deliveries.get(agent)?.skills.keys() || []) if (agent !== 'claude' || !pluginSkills.has(name)) desired[path.join(rootFor(agent), selections.get(agent)?.get(name) || name)] = path.join(delivery.sourceView, name);
   for (const pkg of data.packages) {
     const source = delivery.packages.get(pkg.name);
     if (!source) continue;
@@ -267,9 +268,10 @@ export async function apply(options: { repo: string; data: Manifest; agents: Age
     if (source && isLink(target) && real(target) === real(source) && !(target in desired)) backupLink(target);
   }
   for (const [target, source] of Object.entries(desired)) {
-    if (isLink(target) && real(target) === real(source)) continue;
+    if (isLink(target) && fs.readlinkSync(target) === source) continue;
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    if (exists(target) || isLink(target)) backupLink(target);
+    if (isLink(target) && real(target) === real(source)) fs.unlinkSync(target);
+    else if (exists(target) || isLink(target)) backupLink(target);
     fs.symlinkSync(source, target, 'dir');
   }
   const targets = z.record(z.string(), z.unknown()).parse(native.targets || {});
